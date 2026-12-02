@@ -26,6 +26,7 @@ import { useModal } from "@/hooks/useModal";
 import Modal from "@/components/modal";
 import ProgressModal from "@/components/modal/progressModal/progressModal";
 import { regex } from "@/utils/regex";
+import { validateEndDate, validateStartDate } from "@/utils/recruitPeriod";
 import { useSearchParams } from "next/navigation";
 import GatherModal from "@/components/modal/recruitmentModal/recruitmentModal";
 import { useAreaState } from "@/store/areasState";
@@ -196,6 +197,7 @@ export default function Recruitments() {
         : `${start_time} ~ ${end_time}`,
       etc: etc || undefined,
       personal_contact: false,
+      hire_convertible: false,
       additional_qualifications: additional_qualifications || undefined,
     });
   };
@@ -245,6 +247,9 @@ export default function Recruitments() {
                       value: /^\d{4}-\d{2}-\d{2}$/,
                       message: "유효한 날짜 형식이 아닙니다. (ex: yyyy-mm-dd)",
                     },
+                    // 지난 날짜로 모집기간을 등록하지 못하게 한다
+                    validate: value =>
+                      validateStartDate(value, { alwaysRecruit }),
                   }}
                   render={({ field }) => (
                     <Input
@@ -285,6 +290,12 @@ export default function Recruitments() {
                       value: /^\d{4}-\d{2}-\d{2}$/,
                       message: "유효한 날짜 형식이 아닙니다. (ex: yyyy-mm-dd)",
                     },
+                    validate: (value, formValues) =>
+                      validateEndDate(
+                        value,
+                        formValues.start_date,
+                        alwaysRecruit
+                      ),
                   }}
                   render={({ field }) => (
                     <Input
@@ -700,29 +711,24 @@ export default function Recruitments() {
               errorMessage={errors.etc?.message}
             />
           </InputTemplate>,
-          searchParams.get("winter") ? (
-            <InputTemplate title="현장실습 연계 계획">
-              <Flex style={{ width: 604 }}>
-                <Checkbox
-                  checked={watch("integration_plan")}
-                  {...register("integration_plan")}
+          // 채용 전환 가능 여부는 쓰지 않아 묻지 않고, 겨울인턴만 현장실습 연계 계획을 받는다
+          ...(searchParams.get("winter")
+            ? [
+                <InputTemplate
+                  title="현장실습 연계 계획"
+                  key="integration_plan"
                 >
-                  연계 가능
-                </Checkbox>
-              </Flex>
-            </InputTemplate>
-          ) : (
-            <InputTemplate title="전환 가능 여부">
-              <Flex style={{ width: 604 }}>
-                <Checkbox
-                  checked={watch("hire_convertible")}
-                  {...register("hire_convertible")}
-                >
-                  채용 전환 가능
-                </Checkbox>
-              </Flex>
-            </InputTemplate>
-          ),
+                  <Flex style={{ width: 604 }}>
+                    <Checkbox
+                      checked={watch("integration_plan")}
+                      {...register("integration_plan")}
+                    >
+                      연계 가능
+                    </Checkbox>
+                  </Flex>
+                </InputTemplate>,
+              ]
+            : []),
         ]}
       />
 
